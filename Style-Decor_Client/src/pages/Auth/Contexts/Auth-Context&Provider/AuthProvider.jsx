@@ -18,25 +18,27 @@ const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const registerUser = (email, password) => {
+  const runAuthAction = async (action) => {
     setLoading(true);
-    return createUserWithEmailAndPassword(auth, email, password);
+    try {
+      return await action();
+    } catch (err) {
+      setLoading(false);
+      throw err;
+    }
   };
 
-  const signInUser = (email, password) => {
-    setLoading(true);
-    return signInWithEmailAndPassword(auth, email, password);
-  };
+  const registerUser = (email, password) =>
+    runAuthAction(() => createUserWithEmailAndPassword(auth, email, password));
 
-  const signInWithGoogle = () => {
-    setLoading(true);
-    return signInWithPopup(auth, googleProvider);
-  };
+  const signInUser = (email, password) =>
+    runAuthAction(() => signInWithEmailAndPassword(auth, email, password));
 
-  const logOutUser = () => {
-    setLoading(true);
-    return signOut(auth);
-  };
+  const signInWithGoogle = () =>
+    runAuthAction(() => signInWithPopup(auth, googleProvider));
+
+  const logOutUser = () =>
+    runAuthAction(() => signOut(auth));
 
   const updateUserProfile = (profile) => {
     return updateProfile(auth.currentUser, profile);
