@@ -18,17 +18,23 @@ function createApp({ collections, stripeClient, verifyIdToken, env }) {
 
   app.use(helmet());
 
-  const allowedOrigins = env.corsOrigins || [
+  const allowedOrigins = (env.corsOrigins || [
     env.SITE_DOMAIN || "http://localhost:5173",
+    "https://style-decor-44738.web.app",
+    "https://style-decor-44738.firebaseapp.com",
     "http://localhost:5173",
-  ];
+  ]).map((o) => String(o).replace(/\/+$/, ""));
+
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === "test") {
+        const cleanOrigin = origin ? origin.replace(/\/+$/, "") : origin;
+        if (!cleanOrigin || allowedOrigins.includes(cleanOrigin) || env.NODE_ENV === "test") {
           return callback(null, true);
         }
-        return callback(new Error("CORS origin not allowed"));
+        const err = new Error("CORS origin not allowed");
+        err.statusCode = 403;
+        return callback(err);
       },
       credentials: true,
     })

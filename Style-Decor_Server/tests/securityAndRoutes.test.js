@@ -469,4 +469,30 @@ describe("Style-Decor API Security & Core Workflows", () => {
     expect(decRes.body[0].email).toBeUndefined();
     expect(decRes.body[0].displayName).toBe("Elena Vance");
   });
+
+  it("allows production Firebase Hosting origin even when SITE_DOMAIN defaults to localhost", async () => {
+    const { loadEnv } = await import("../src/config/env.js");
+    const prodEnv = loadEnv({
+      NODE_ENV: "production",
+      DB_USER: "u",
+      DB_PASS: "p",
+      STRIPE_SECRET: "sk_test_123",
+      FB_SERVICE_KEY: "abc",
+    });
+
+    const prodApp = createApp({
+      collections,
+      stripeClient: {},
+      verifyIdToken: async () => ({ email: "user@test.com" }),
+      env: prodEnv,
+    });
+
+    const res = await request(prodApp)
+      .get("/health")
+      .set("Origin", "https://style-decor-44738.web.app");
+    expect(res.status).toBe(200);
+    expect(res.headers["access-control-allow-origin"]).toBe(
+      "https://style-decor-44738.web.app"
+    );
+  });
 });

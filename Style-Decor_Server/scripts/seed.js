@@ -1,4 +1,5 @@
 const path = require("path");
+const fs = require("fs");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 const { loadEnv } = require("../src/config/env");
 const { createDbClient } = require("../src/config/db");
@@ -107,6 +108,39 @@ const SEED_REVIEWS = [
   },
 ];
 
+const SEED_DECORATORS = [
+  {
+    email: "demoDecorator.styledecor@gmail.com",
+    displayName: "Elena Vance",
+    photoURL: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
+    experience: 8,
+    specialty: "Luxury Wedding Stage & Floral Design",
+    role: "decorator",
+    status: "available",
+    applicationStatus: "approved",
+  },
+  {
+    email: "farhan.stylist@styledecor.local",
+    displayName: "Farhan Rahman",
+    photoURL: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80",
+    experience: 6,
+    specialty: "Modern Residential & Lighting Architecture",
+    role: "decorator",
+    status: "available",
+    applicationStatus: "approved",
+  },
+  {
+    email: "nadia.karim@styledecor.local",
+    displayName: "Nadia Karim",
+    photoURL: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80",
+    experience: 5,
+    specialty: "Corporate Summits & Brand Experiences",
+    role: "decorator",
+    status: "available",
+    applicationStatus: "approved",
+  },
+];
+
 async function runSeed() {
   const env = loadEnv(process.env);
   const { client, connect } = createDbClient(env.mongoUri, env.DB_NAME);
@@ -128,6 +162,28 @@ async function runSeed() {
         { $setOnInsert: { ...pkg, createdAt: new Date() } },
         { upsert: true }
       );
+    }
+
+    for (const dec of SEED_DECORATORS) {
+      await collections.decoratorsCollection.updateOne(
+        { email: dec.email },
+        { $setOnInsert: { ...dec, appliedAt: new Date() } },
+        { upsert: true }
+      );
+    }
+
+    const warehousesPath = path.resolve(
+      __dirname,
+      "../../Style-Decor_Client/public/warehouses.json"
+    );
+    if (fs.existsSync(warehousesPath)) {
+      const coverageCount = await collections.coverageCollection.estimatedDocumentCount();
+      if (coverageCount === 0) {
+        const areas = JSON.parse(fs.readFileSync(warehousesPath, "utf8"));
+        if (Array.isArray(areas) && areas.length > 0) {
+          await collections.coverageCollection.insertMany(areas);
+        }
+      }
     }
 
     const reviewCount = await collections.reviewsCollection.estimatedDocumentCount();
