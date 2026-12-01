@@ -538,5 +538,15 @@ describe("Style-Decor API Security & Core Workflows", () => {
     });
     expect(uriEnv.uriSource).toBe("MONGODB_URI");
     expect(uriEnv.dbHost).toBe("other.cluster.mongodb.net");
+
+    const explicitCredsOverInjectedUri = loadEnv({
+      NODE_ENV: "production",
+      MONGODB_URI: "mongodb+srv://auto:pass@atlas-beige-lamp.af4qjgo.mongodb.net/?appName=Cluster0",
+      DB_USER: "Style-Decor_DB",
+      DB_PASS: "SuperSecretPass123",
+      STRIPE_SECRET: "sk_test_123",
+    });
+    expect(explicitCredsOverInjectedUri.uriSource).toBe("DB_USER/DB_PASS");
+    expect(explicitCredsOverInjectedUri.dbHost).toBe("cluster0.gh1jtid.mongodb.net");
   });
 });

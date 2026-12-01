@@ -54,10 +54,12 @@ function loadEnv(rawEnv = process.env) {
     );
   }
 
-  const uriSource = data.MONGODB_URI ? "MONGODB_URI" : "DB_USER/DB_PASS";
-  const mongoUri =
-    data.MONGODB_URI ||
-    `mongodb+srv://${encodeURIComponent(data.DB_USER)}:${encodeURIComponent(data.DB_PASS)}@cluster0.gh1jtid.mongodb.net/?appName=Cluster0`;
+  // Prefer explicit DB_USER/DB_PASS when set so auto-injected integration MONGODB_URI values cannot override primary cluster credentials
+  const hasExplicitCreds = Boolean(data.DB_USER && data.DB_PASS);
+  const uriSource = hasExplicitCreds ? "DB_USER/DB_PASS" : "MONGODB_URI";
+  const mongoUri = hasExplicitCreds
+    ? `mongodb+srv://${encodeURIComponent(data.DB_USER)}:${encodeURIComponent(data.DB_PASS)}@cluster0.gh1jtid.mongodb.net/?appName=Cluster0`
+    : data.MONGODB_URI;
   const dbHost = extractMongoHost(mongoUri);
 
   const normalizedSiteDomain = data.SITE_DOMAIN.replace(/\/+$/, "");
