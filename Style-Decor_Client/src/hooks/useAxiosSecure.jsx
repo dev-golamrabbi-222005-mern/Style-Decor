@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import useAuth from "./useAuth";
+import { auth } from "../../Firebase/firebase.config";
 
 const axiosSecure = axios.create({
   baseURL:
@@ -9,22 +10,24 @@ const axiosSecure = axios.create({
     "https://style-decor-server-six-amber.vercel.app",
 });
 
+// Attach current Firebase ID token cleanly without React useEffect timing races
+axiosSecure.interceptors.request.use(
+  async (config) => {
+    const currentUser = auth?.currentUser;
+    if (currentUser) {
+      const token = await currentUser.getIdToken();
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 const useAxiosSecure = () => {
-  const { user, logOutUser } = useAuth();
+  const { logOutUser } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const reqInterceptor = axiosSecure.interceptors.request.use(
-      async (config) => {
-        if (user) {
-          const token = await user.getIdToken();
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-      },
-      (error) => Promise.reject(error)
-    );
-
     const resInterceptor = axiosSecure.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -42,10 +45,9 @@ const useAxiosSecure = () => {
     );
 
     return () => {
-      axiosSecure.interceptors.request.eject(reqInterceptor);
       axiosSecure.interceptors.response.eject(resInterceptor);
     };
-  }, [user, logOutUser, navigate]);
+  }, [logOutUser, navigate]);
 
   return axiosSecure;
 };

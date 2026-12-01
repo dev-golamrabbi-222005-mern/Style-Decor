@@ -44,6 +44,10 @@ const PopularPacks = () => {
             <div key={n} className="h-96 rounded-3xl bg-white/70 animate-pulse" />
           ))}
         </div>
+      ) : packages.length === 0 ? (
+        <div className="text-center py-12 bg-white/70 rounded-3xl border border-slate-100 text-slate-500">
+          Curated packages are being updated. Explore all services or book a custom consultation.
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {packages.map((pkg, index) => (

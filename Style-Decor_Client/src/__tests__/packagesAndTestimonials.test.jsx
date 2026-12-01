@@ -24,10 +24,13 @@ vi.mock("../hooks/useAuth", () => ({
 describe("Packages and Testimonials Resilience", () => {
   it("Packages loads all packages cleanly when ?service param is omitted", async () => {
     mockGet.mockResolvedValue({ data: [] });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
-      <MemoryRouter initialEntries={["/packages"]}>
-        <Packages />
-      </MemoryRouter>
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/packages"]}>
+          <Packages />
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     await waitFor(() => {

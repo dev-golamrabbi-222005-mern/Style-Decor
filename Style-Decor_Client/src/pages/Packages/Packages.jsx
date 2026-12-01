@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import useAxiosPublic from "../../hooks/useAxiosPublic";
 import useAxiosSecure from "../../hooks/useAxiosSecure";
 import useAuth from "../../hooks/useAuth";
+import useDefineRole from "../../hooks/useDefineRole";
 import Swal from "sweetalert2";
 import toast from "react-hot-toast";
 
@@ -15,6 +16,7 @@ const Packages = () => {
 
   const [selectedPackage, setSelectedPackage] = useState(null);
   const { user } = useAuth();
+  const { isDemo } = useDefineRole();
   const axiosPublic = useAxiosPublic();
   const axiosSecure = useAxiosSecure();
   const navigate = useNavigate();
@@ -63,12 +65,16 @@ const Packages = () => {
   }, [serviceName, axiosPublic]);
 
   const handleBookingClick = (pkg) => {
-    if (user?.email) {
-      setSelectedPackage(pkg);
-    } else {
+    if (!user?.email) {
       toast.error("Please login to book this package.");
       navigate("/auth/login", { state: location.pathname + location.search });
+      return;
     }
+    if (isDemo) {
+      toast.error("Read-only demo mode: sign up for a personal account to place bookings.");
+      return;
+    }
+    setSelectedPackage(pkg);
   };
 
   const handleBookingSubmit = async (e) => {

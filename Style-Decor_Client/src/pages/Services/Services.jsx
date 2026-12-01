@@ -109,6 +109,10 @@ const Services = () => {
               <div key={n} className="h-80 rounded-2xl bg-white/70 animate-pulse" />
             ))}
           </div>
+        ) : services.length === 0 ? (
+          <div className="text-center py-14 bg-white/70 rounded-2xl border border-slate-100 text-slate-500">
+            No services found at the moment. Please check back shortly or book a consultation below.
+          </div>
         ) : (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service, idx) => (

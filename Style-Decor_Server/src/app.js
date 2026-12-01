@@ -15,6 +15,7 @@ const { createEngagementRouter } = require("./routes/engagement.routes");
 
 function createApp({ collections, stripeClient, verifyIdToken, env }) {
   const app = express();
+  app.set("trust proxy", 1);
 
   app.use(helmet());
 
@@ -47,6 +48,7 @@ function createApp({ collections, stripeClient, verifyIdToken, env }) {
         limit: 300,
         standardHeaders: "draft-8",
         legacyHeaders: false,
+        validate: { forwardedHeader: false },
       })
     );
   }

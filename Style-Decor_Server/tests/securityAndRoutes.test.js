@@ -489,10 +489,13 @@ describe("Style-Decor API Security & Core Workflows", () => {
 
     const res = await request(prodApp)
       .get("/health")
-      .set("Origin", "https://style-decor-44738.web.app");
+      .set("Origin", "https://style-decor-44738.web.app")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .set("Forwarded", "for=203.0.113.10;proto=https");
     expect(res.status).toBe(200);
     expect(res.headers["access-control-allow-origin"]).toBe(
       "https://style-decor-44738.web.app"
     );
+    expect(prodApp.get("trust proxy")).toBe(1);
   });
 });

@@ -57,7 +57,12 @@ const TopDecorators = () => {
         </p>
       </div>
 
-      <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      {decorators.length === 0 ? (
+        <div className="text-center py-12 bg-white/70 rounded-3xl border border-slate-100 text-slate-500">
+          Decorator spotlights are currently updating. Book a consultation to get matched directly.
+        </div>
+      ) : (
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
         {decorators.map((decorator) => (
           <div
             key={decorator._id}
@@ -95,7 +100,8 @@ const TopDecorators = () => {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
     </section>
   );
 };

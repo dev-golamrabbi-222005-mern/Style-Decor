@@ -33,6 +33,16 @@ rootApp.use(async (req, res, next) => {
   }
 });
 
+rootApp.use((err, req, res, _next) => {
+  console.error("Bootstrap error:", err);
+  res.status(500).send({
+    message:
+      process.env.NODE_ENV === "production"
+        ? "Service initialization failed"
+        : err.message,
+  });
+});
+
 if (require.main === module) {
   getConfiguredApp()
     .then(() => {
