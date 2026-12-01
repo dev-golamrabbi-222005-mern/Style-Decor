@@ -39,13 +39,26 @@ function loadEnv(rawEnv = process.env) {
     data.MONGODB_URI ||
     `mongodb+srv://${encodeURIComponent(data.DB_USER)}:${encodeURIComponent(data.DB_PASS)}@cluster0.gh1jtid.mongodb.net/?appName=Cluster0`;
 
+  const normalizedSiteDomain = data.SITE_DOMAIN.replace(/\/+$/, "");
+  const defaultOrigins = [
+    normalizedSiteDomain,
+    "https://style-decor-44738.web.app",
+    "https://style-decor-44738.firebaseapp.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ];
+  const extraOrigins = data.CORS_ORIGIN
+    ? data.CORS_ORIGIN.split(",")
+        .map((o) => o.trim().replace(/\/+$/, ""))
+        .filter(Boolean)
+    : [];
+
   return {
     ...data,
+    SITE_DOMAIN: normalizedSiteDomain,
     mongoUri,
     demoEmails: data.DEMO_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
-    corsOrigins: data.CORS_ORIGIN
-      ? data.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
-      : [data.SITE_DOMAIN, "http://localhost:5173", "http://127.0.0.1:5173"],
+    corsOrigins: [...new Set([...defaultOrigins, ...extraOrigins])],
   };
 }
 

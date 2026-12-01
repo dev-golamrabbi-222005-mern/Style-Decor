@@ -1,6 +1,5 @@
-import { jsPDF } from "jspdf";
-
-export function downloadPaymentReceiptPdf(payment) {
+export async function downloadPaymentReceiptPdf(payment) {
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   const trackingId = payment.trackingId || "N/A";
 
