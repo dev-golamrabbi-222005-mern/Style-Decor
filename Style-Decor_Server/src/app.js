@@ -73,11 +73,24 @@ function createApp({ collections, stripeClient, verifyIdToken, env }) {
     res.send("Style Decor API is running");
   });
 
-  app.get("/health", (req, res) => {
+  app.get("/health", async (req, res) => {
+    const safeCount = (col) =>
+      typeof col?.estimatedDocumentCount === "function"
+        ? col.estimatedDocumentCount().catch(() => 0)
+        : Promise.resolve(0);
+    const [services, packages, decorators] = await Promise.all([
+      safeCount(collections.servicesCollection),
+      safeCount(collections.packagesCollection),
+      safeCount(collections.decoratorsCollection),
+    ]);
     res.send({
       status: "ok",
       uptime: process.uptime(),
       firebaseConfigured: Boolean(verifyIdToken),
+      dbHost: env.dbHost || null,
+      dbName: env.DB_NAME || "Style-Decor_DB",
+      uriSource: env.uriSource || (env.MONGODB_URI ? "MONGODB_URI" : "DB_USER/DB_PASS"),
+      catalogCounts: { services, packages, decorators },
       timestamp: new Date().toISOString(),
     });
   });

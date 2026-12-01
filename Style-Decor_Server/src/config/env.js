@@ -19,8 +19,27 @@ const envSchema = z.object({
     ),
 });
 
+function stripWrappingQuotes(value) {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function extractMongoHost(mongoUri) {
+  if (!mongoUri || typeof mongoUri !== "string") return null;
+  const atIndex = mongoUri.lastIndexOf("@");
+  const afterCreds = atIndex !== -1 ? mongoUri.slice(atIndex + 1) : mongoUri.replace(/^mongodb(\+srv)?:\/\//i, "");
+  return afterCreds.split(/[/?]/)[0] || null;
+}
+
 function loadEnv(rawEnv = process.env) {
-  const parsed = envSchema.safeParse(rawEnv);
+  const sanitizedEnv = Object.fromEntries(
+    Object.entries(rawEnv).map(([key, value]) => [key, stripWrappingQuotes(value)])
+  );
+  const parsed = envSchema.safeParse(sanitizedEnv);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((i) => `${i.path.join(".")}: ${i.message}`)
@@ -35,9 +54,11 @@ function loadEnv(rawEnv = process.env) {
     );
   }
 
+  const uriSource = data.MONGODB_URI ? "MONGODB_URI" : "DB_USER/DB_PASS";
   const mongoUri =
     data.MONGODB_URI ||
     `mongodb+srv://${encodeURIComponent(data.DB_USER)}:${encodeURIComponent(data.DB_PASS)}@cluster0.gh1jtid.mongodb.net/?appName=Cluster0`;
+  const dbHost = extractMongoHost(mongoUri);
 
   const normalizedSiteDomain = data.SITE_DOMAIN.replace(/\/+$/, "");
   const defaultOrigins = [
@@ -57,6 +78,8 @@ function loadEnv(rawEnv = process.env) {
     ...data,
     SITE_DOMAIN: normalizedSiteDomain,
     mongoUri,
+    uriSource,
+    dbHost,
     demoEmails: data.DEMO_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
     corsOrigins: [...new Set([...defaultOrigins, ...extraOrigins])],
   };

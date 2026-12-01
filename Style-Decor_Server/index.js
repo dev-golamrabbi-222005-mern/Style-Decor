@@ -18,7 +18,10 @@ const rootApp = express();
 
 async function getConfiguredApp() {
   if (!cachedApp) {
-    const { collections } = await connect();
+    const { db, collections } = await connect();
+    console.info(
+      `[DB] Connected (${env.uriSource}) -> host=${env.dbHost}, db=${db?.databaseName || env.DB_NAME}`
+    );
     cachedApp = createApp({ collections, stripeClient, verifyIdToken, env });
   }
   return cachedApp;

@@ -498,4 +498,45 @@ describe("Style-Decor API Security & Core Workflows", () => {
     );
     expect(prodApp.get("trust proxy")).toBe(1);
   });
+
+  it("exposes non-secret database diagnostics on /health without leaking credentials", async () => {
+    const { loadEnv } = await import("../src/config/env.js");
+    const envWithCreds = loadEnv({
+      NODE_ENV: "production",
+      SITE_DOMAIN: '"https://style-decor-44738.web.app/"',
+      DB_USER: '"Style-Decor_DB"',
+      DB_PASS: "SuperSecretPass123",
+      DB_NAME: '"Style-Decor_DB"',
+      STRIPE_SECRET: "sk_test_123",
+      FB_SERVICE_KEY: "abc",
+    });
+
+    const diagApp = createApp({
+      collections,
+      stripeClient: {},
+      verifyIdToken: async () => ({ email: "user@test.com" }),
+      env: envWithCreds,
+    });
+
+    const res = await request(diagApp).get("/health");
+    expect(res.status).toBe(200);
+    expect(res.body.dbHost).toBe("cluster0.gh1jtid.mongodb.net");
+    expect(res.body.dbName).toBe("Style-Decor_DB");
+    expect(res.body.uriSource).toBe("DB_USER/DB_PASS");
+    expect(res.body.catalogCounts).toEqual({
+      services: 1,
+      packages: 1,
+      decorators: 1,
+    });
+    expect(JSON.stringify(res.body)).not.toContain("SuperSecretPass123");
+    expect(JSON.stringify(res.body)).not.toContain("mongodb+srv");
+
+    const uriEnv = loadEnv({
+      NODE_ENV: "production",
+      MONGODB_URI: "mongodb+srv://otheruser:HiddenSecret@other.cluster.mongodb.net/?retryWrites=true",
+      STRIPE_SECRET: "sk_test_123",
+    });
+    expect(uriEnv.uriSource).toBe("MONGODB_URI");
+    expect(uriEnv.dbHost).toBe("other.cluster.mongodb.net");
+  });
 });
